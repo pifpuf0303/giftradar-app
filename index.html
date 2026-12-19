@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GiftRadar AI</title>
+  <script id="tgSdk"></script>
+  <script>document.getElementById('tgSdk').src = 'https://' + 'telegram.org/js/telegram-web-app.js';</script>
+  <style>
+    :root {
+      --bg: #080310;
+      --card: rgba(24, 12, 46, 0.88);
+      --border: rgba(168, 85, 247, 0.32);
+      --primary: #9333ea;
+      --accent: #e879f9;
+      --text: #f5f3ff;
+      --muted: #a78bfa;
+      --green: #10b981;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #280c54 0%, var(--bg) 58%);
+      color: var(--text); min-height: 100vh; padding: 14px 14px 86px; overflow-x: hidden;
+    }
+    @keyframes floatAnim {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 14px rgba(217, 70, 239, 0.45); }
+      50% { box-shadow: 0 0 24px rgba(232, 121, 249, 0.85); }
+    }
+    @keyframes spinRadar {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .float-ico { animation: floatAnim 3s ease-in-out infinite; display: inline-flex; }
+    .radar-spin { transform-origin: 12px 12px; animation: spinRadar 4s linear infinite; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding: 12px 14px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(12px);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #7e22ce, #d946ef);
+      display: flex; align-items: center; justify-content: center;
+      animation: pulseGlow 3s infinite;
+    }
+    .logo-title { font-weight: 800; font-size: 15px; letter-spacing: 0.3px; }
+    .logo-sub { font-size: 11px; color: var(--muted); }
+    .badge { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    .badge-vip { background: rgba(16, 185, 129, 0.2); border: 1px solid var(--green); color: #6ee7b7; }
+    .badge-free { background: rgba(245, 158, 11, 0.2); border: 1px solid var(--gold); color: #fcd34d; }
+    .page { display: none; animation: fadeIn 0.2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .section-title { font-size: 14px; font-weight: 700; color: #e9d5ff; margin: 12px 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); margin-right: 6px; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .chip {
+      padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+      background: rgba(30, 16, 56, 0.9); border: 1px solid var(--border); color: var(--muted); cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: linear-gradient(135deg, var(--primary), #d946ef); color: #fff; border-color: transparent; }
+    .lot-card, .box, .plan-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 13px; margin-bottom: 10px; backdrop-filter: blur(10px);
+    }
+    .lock-box {
+      text-align: center; padding: 24px 16px; background: var(--card);
+      border: 1px solid var(--accent); border-radius: 18px; margin-top: 10px;
+    }
+    .lot-top { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 10px; }
+    .lot-info { display: flex; align-items: center; gap: 10px; }
+    .gift-img-wrap {
+      width: 48px; height: 48px; border-radius: 13px;
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.35), rgba(217, 70, 239, 0.25));
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(232, 121, 249, 0.45); overflow: hidden; flex-shrink: 0;
+    }
+    .gift-img-wrap img { width: 42px; height: 42px; object-fit: contain; animation: floatAnim 3s ease-in-out infinite; }
+    .gift-name { font-weight: 700; font-size: 14px; }
+    .gift-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .profit-tag {
+      background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 10px; white-space: nowrap;
+    }
+    .del-item-btn {
+      background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; cursor: pointer;
+    }
+    .clear-all-btn {
+      background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 10px; cursor: pointer;
+    }
+    .lot-prices {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: rgba(12, 6, 26, 0.65); padding: 9px 11px; border-radius: 12px; margin-bottom: 10px;
+    }
+    .price-label { font-size: 10px; color: var(--muted); }
+    .price-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .price-fiat { font-size: 10px; color: #c4b5fd; }
+    .btn {
+      width: 100%; padding: 11px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #d946ef);
+      color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .input-field {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      background: rgba(11, 5, 24, 0.9); border: 1px solid var(--border); color: #fff; font-size: 13px; outline: none;
+    }
+    .preview-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      background: rgba(12, 6, 26, 0.7); padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.25);
+    }
+    .roi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .roi-btn {
+      padding: 9px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(18, 9, 38, 0.8); color: var(--muted); font-weight: 700; font-size: 11px; cursor: pointer; text-align: center;
+    }
+    .roi-btn.active { background: var(--primary); color: #fff; border-color: var(--accent); }
+    .result-banner { background: rgba(147, 51, 234, 0.22); border: 1px solid var(--accent); border-radius: 14px; padding: 12px; }
+    .guide-step { display: flex; gap: 11px; align-items: flex-start; margin-bottom: 14px; }
+    .step-ico {
+      min-width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(147,51,234,0.4), rgba(217,70,239,0.3));
+      border: 1px solid var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .guide-text h4 { font-size: 13px; color: #f3e8ff; margin-bottom: 3px; }
+    .guide-text p { font-size: 12px; color: #c4b5fd; line-height: 1.45; }
+    .trend-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(168, 85, 247, 0.16); }
+    .trend-row:last-child { border-bottom: none; padding-bottom: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { padding: 8px 4px; text-align: left; border-bottom: 1px solid rgba(168, 85, 247, 0.16); }
+    th { color: var(--muted); }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(13, 6, 28, 0.96);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 2px 12px; z-index: 99;
+    }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .nav-item svg { stroke: var(--muted); transition: 0.2s; }
+    .nav-item.active { color: #f0abfc; }
+    .nav-item.active svg { stroke: #f0abfc; filter: drop-shadow(0 0 6px rgba(232,121,249,0.7)); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <circle cx="12" cy="12" r="9" stroke-opacity="0.5"/>
+          <circle cx="12" cy="12" r="5" stroke-opacity="0.7"/>
+          <line x1="12" y1="12" x2="12" y2="3" class="radar-spin" stroke="#f0abfc" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-title">GiftRadar AI</div>
+        <div class="logo-sub" id="userGreet">ID: проверка...</div>
+      </div>
+    </div>
+    <div id="vipBadge" class="badge badge-free" onclick="goVip()">FREE PLAN</div>
+  </div>
+
+  <!-- ВКЛАДКА 1: СНАЙПЕР (ЛЮБОЙ ПОДАРОК С ПРЕВЬЮ + ИСТОРИЯ С УДАЛЕНИЕМ) -->
+  <div id="tab-sniper" class="page active">
+    <div class="section-title">
+      <span>⚡ Снайпер — Авто-уведомления</span>
+      <span id="liveRateHeader" style="font-size:11px; color:var(--muted);">1 TON = $0.76</span>
+    </div>
+    <div class="box">
+      <div class="input-group">
+        <label>Вставьте ссылку на любой NFT-подарок</label>
+        <input type="text" id="giftInput" class="input-field" value="t.me/nft/CloverPin-192620" placeholder="t.me/nft/PlushPepe-15" oninput="updateInputPreview()" />
+      </div>
+
+      <div class="preview-row">
+        <div class="gift-img-wrap"><img id="liveGiftPreviewImg" alt="NFT" /></div>
+        <div>
+          <div style="font-size:12px; font-weight:700;" id="liveGiftPreviewTitle">Clover Pin #192620</div>
+          <div style="font-size:10px; color:var(--muted);">Изображение подгружается автоматически из NFT</div>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Ожидаемая цена продажи (TON)</label>
+        <input type="number" id="sellInput" class="input-field" value="11.5" step="0.1" oninput="recalcROI()" />
+      </div>
+      <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:6px;">Целевая доходность (ROI)</label>
+      <div class="roi-row">
+        <button class="roi-btn active" onclick="setROI(10, this)">+10% ROI</button>
+        <button class="roi-btn" onclick="setROI(20, this)">+20% ROI</button>
+        <button class="roi-btn" onclick="setROI(30, this)">+30% ROI</button>
+      </div>
+      <div class="result-banner" id="roiResult"></div>
+      <button class="btn" style="margin-top:12px;" onclick="sendAlertToBot()">🔔 Поставить снайпер-уведомление</button>
+    </div>
+
+    <div class="section-title" style="margin-top:16px;">
+      <span>История поиска и цели снайпера</span>
+      <button class="clear-all-btn" onclick="clearSniperHistory()">Стереть историю</button>
+    </div>
+    <div id="sniperHistoryList"></div>
+  </div>
+
+  <!-- ВКЛАДКА 2: AI ADVISOR (ЛЕНТА НИЖЕ ФЛОРА С ФОТО ЛЮБЫХ ПОДАРКОВ) -->
+  <div id="tab-advisor" class="page">
+    <div class="section-title">
+      <span><span class="live-dot"></span>AI Advisor — Лоты ниже флора</span>
+      <button class="clear-all-btn" onclick="clearLotsHistory()">Очистить ленту</button>
+    </div>
+    <div id="sniperLock" class="lock-box" style="display:none;">
+      <div class="float-ico" style="margin-bottom:8px;">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="1.8">
+          <rect x="4" y="11" width="16" height="10" rx="3" fill="rgba(147,51,234,0.25)"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          <circle cx="12" cy="16" r="1.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div style="font-weight:800; font-size:16px; margin-bottom:6px;">Доступно только по VIP-подписке</div>
+      <div style="font-size:12px; color:#c4b5fd; margin-bottom:14px;">Ваш Telegram ID не найден в списке активных подписчиков. Оформите VIP за 500 ⭐ (~$10), чтобы видеть лоты ниже флора за 1–2 сек.</div>
+      <button class="btn" onclick="goVip()">Оформить VIP-подписку</button>
+    </div>
+    <div id="sniperContent">
+      <div class="chips">
+        <div class="chip active" onclick="filterMarket('ALL', this)">Все</div>
+        <div class="chip" onclick="filterMarket('MRKT', this)">MRKT</div>
+        <div class="chip" onclick="filterMarket('Portals', this)">Portals</div>
+        <div class="chip" onclick="filterMarket('Tonnel', this)">Tonnel</div>
+        <div class="chip" onclick="filterMarket('Getgems', this)">Getgems</div>
+      </div>
+      <div id="lotsList"></div>
+    </div>
+  </div>
+  <!-- ВКЛАДКА 3: АНАЛИТИКА -->
+  <div id="tab-analytics" class="page">
+    <div class="section-title">
+      <span>Аналитика рынка и спред</span>
+      <span id="analyticsRateBadge" style="font-size:11px; color:#6ee7b7;">1 TON = $0.76</span>
+    </div>
+    <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div>
+          <div style="font-weight:700; font-size:14px;">Clover Pin (Matrix) — Динамика 7д</div>
+          <div style="font-size:11px; color:#6ee7b7;">+5.2% за неделю • Ликвидность: Высокая</div>
+        </div>
+        <div style="font-weight:800; color:#f0abfc;">10.27 TON</div>
+      </div>
+
+      <svg style="width:100%; height:110px; margin:6px 0;" viewBox="0 0 320 110">
+        <defs>
+          <linearGradient id="pGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d946ef" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0"/>
+          </linearGradient>
+        </defs>
+        <path d="M10,90 L60,76 L110,82 L160,58 L210,44 L260,50 L310,20 L310,105 L10,105 Z" fill="url(#pGrad)"/>
+        <polyline fill="none" stroke="#d946ef" stroke-width="3" points="10,90 60,76 110,82 160,58 210,44 260,50 310,20"/>
+        <circle cx="310" cy="20" r="4.5" fill="#fff" stroke="#d946ef" stroke-width="2"/>
+      </svg>
+
+      <table id="marketsTable"></table>
+    </div>
+
+    <div class="section-title">Топ ликвидных коллекций (24ч)</div>
+    <div class="box">
+      <div class="trend-row">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <div class="gift-img-wrap" style="width:38px; height:38px;"><img id="icoClover" alt="Clover" /></div>
+          <div><b>Clover Pin</b><div style="font-size:11px; color:var(--muted);">Модель: Matrix • Сделок: 112</div></div>
+        </div>
+        <div style="text-align:right;"><b style="color:#6ee7b7;">+5.2%</b><div id="topCloverPrice" style="font-size:11px; color:var(--muted);">10.27 TON</div></div>
+      </div>
+      <div class="trend-row">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <div class="gift-img-wrap" style="width:38px; height:38px;"><img id="icoBear" alt="Bear" /></div>
+          <div><b>Toy Bear</b><div style="font-size:11px; color:var(--muted);">Объём: 1 420 TON • Сделок: 88</div></div>
+        </div>
+        <div style="text-align:right;"><b style="color:#6ee7b7;">+6.4%</b><div id="topBearPrice" style="font-size:11px; color:var(--muted);">16.0 TON</div></div>
+      </div>
+      <div class="trend-row">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <div class="gift-img-wrap" style="width:38px; height:38px;"><img id="icoSakura" alt="Sakura" /></div>
+          <div><b>Sakura Flower</b><div style="font-size:11px; color:var(--muted);">Объём: 960 TON • Сделок: 141</div></div>
+        </div>
+        <div style="text-align:right;"><b style="color:#6ee7b7;">+4.1%</b><div id="topSakuraPrice" style="font-size:11px; color:var(--muted);">6.8 TON</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4: ГАЙД -->
+  <div id="tab-guide" class="page">
+    <div class="section-title">Полный гайд по функциям GiftRadar AI</div>
+    <div class="box">
+      <div class="guide-step">
+        <div class="step-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="guide-text">
+          <h4>1. Снайпер (Авто-уведомления и история)</h4>
+          <p>Вставь ссылку на любой NFT-подарок во вкладке «Снайпер», выбери ROI и нажми «Поставить снайпер-уведомление». Бот разбудит тебя в личке, как только цена опустится до цели.</p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/></svg></div>
+        <div class="guide-text">
+          <h4>2. AI Advisor и кнопка «Аналитика подарка»</h4>
+          <p>Нажми в боте кнопку «🔍 Аналитика подарка» и скинь ссылку на любой NFT — ИИ проверит модель, фон, редкость номера и реальный флор на MRKT, Portals, Tonnel и Getgems.</p>
+        </div>
+      </div>
+      <div class="guide-step" style="margin-bottom:0;">
+        <div class="step-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f0abfc" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg></div>
+        <div class="guide-text">
+          <h4>3. Графики и спред-аналитика</h4>
+          <p>Сравнивай цены по площадкам в реальном времени по актуальному курсу TON к доллару и рублю.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 5: VIP -->
+  <div id="tab-vip" class="page">
+    <div class="section-title">Оформление VIP-подписки</div>
+    <div class="box" style="padding:11px;">
+      <div style="font-size:11px; color:var(--muted);">Твой Telegram ID: <b id="vipUidLabel" style="color:#fff;">—</b></div>
+      <div style="font-size:12px; color:#e9d5ff; margin-top:4px;">Оплата мгновенно через <b>Telegram Stars ⭐</b></div>
+    </div>
+
+    <div class="plan-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:700; font-size:14px;">Старт • 7 дней</div>
+        <div style="font-size:11px; color:var(--muted);">Снайпер 1–2 сек + AI Advisor</div>
+        <div style="font-size:12px; color:#6ee7b7; font-weight:700; margin-top:4px;">150 ⭐ (~$3 / 255 ₽)</div>
+      </div>
+      <button class="btn" style="width:auto; padding:10px 14px;" onclick="buyStars('7d', 150, 7)">150 ⭐</button>
+    </div>
+
+    <div class="plan-card" style="display:flex; justify-content:space-between; align-items:center; border-color:var(--accent);">
+      <div>
+        <div style="font-weight:700; font-size:14px;">Pro Трейдер • 30 дней</div>
+        <div style="font-size:11px; color:var(--muted);">Безлимит графиков + авто-уведомления</div>
+        <div style="font-size:12px; color:#6ee7b7; font-weight:700; margin-top:4px;">500 ⭐ (~$10 / 850 ₽)</div>
+      </div>
+      <button class="btn" style="width:auto; padding:10px 14px;" onclick="buyStars('30d', 500, 30)">500 ⭐</button>
+    </div>
+
+    <div class="plan-card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-weight:700; font-size:14px;">Lifetime • Навсегда</div>
+        <div style="font-size:11px; color:var(--muted);">Все функции без ограничений</div>
+        <div style="font-size:12px; color:#6ee7b7; font-weight:700; margin-top:4px;">1500 ⭐ (~$30 / 2 550 ₽)</div>
+      </div>
+      <button class="btn" style="width:auto; padding:10px 14px;" onclick="buyStars('life', 1500, 3650)">1500 ⭐</button>
+    </div>
+  </div>
+
+  <!-- НИЖНЕЕ МЕНЮ -->
+  <div class="nav">
+    <div class="nav-item active" id="nav-sniper" onclick="switchTab('sniper', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="7"/></svg>
+      Снайпер
+    </div>
+    <div class="nav-item" id="nav-advisor" onclick="switchTab('advisor', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/></svg>
+      AI Advisor
+    </div>
+    <div class="nav-item" id="nav-analytics" onclick="switchTab('analytics', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      Аналитика
+    </div>
+    <div class="nav-item" id="nav-guide" onclick="switchTab('guide', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      Гайд
+    </div>
+    <div class="nav-item" id="nav-vip" onclick="switchTab('vip', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+      VIP
+    </div>
+  </div>
+  <script>
+    const tg = window.Telegram?.WebApp;
+    let userId = "Гость";
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe?.user) userId = tg.initDataUnsafe.user.id;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('uid')) userId = params.get('uid');
+    const isVip = params.get('vip') === '1';
+    const vipUntil = params.get('until') || '';
+
+    document.getElementById('userGreet').innerText = `TG ID: ${userId}`;
+    document.getElementById('vipUidLabel').innerText = userId;
+
+    const badge = document.getElementById('vipBadge');
+    if (isVip) {
+      badge.className = 'badge badge-vip';
+      badge.innerText = vipUntil ? `VIP до ${vipUntil}` : 'VIP ACTIVE';
+      document.getElementById('sniperLock').style.display = 'none';
+      document.getElementById('sniperContent').style.display = 'block';
+    } else {
+      badge.className = 'badge badge-free';
+      badge.innerText = 'НЕТ VIP • КУПИТЬ';
+      document.getElementById('sniperLock').style.display = 'block';
+      document.getElementById('sniperContent').style.display = 'none';
+    }
+
+    let TON_USD = 0.76;
+    let USD_RUB = 85.0;
+    let currentROI = 10;
+
+    function extractSlugAndTitle(inputStr) {
+      const m = inputStr.match(/(?:nft\/)?([A-Za-z0-9]+-[0-9]+)/i);
+      if (m) {
+        const slug = m[1].toLowerCase();
+        const parts = m[1].split('-');
+        const readable = parts[0].replace(/([a-z])([A-Z])/g, '$1 $2') + ' #' + parts[1];
+        return { slug, title: readable };
+      }
+      return { slug: 'cloverpin-192620', title: inputStr || 'Telegram NFT Gift' };
+    }
+
+    function getGiftImageUrl(slug) {
+            const h = 'https://fragment.com';
+      return 'https://' + h + '/gift/' + slug.toLowerCase() + '.medium.jpg';
+    }
+
+    function updateInputPreview() {
+      const val = document.getElementById('giftInput').value.trim();
+      const info = extractSlugAndTitle(val);
+      document.getElementById('liveGiftPreviewImg').src = getGiftImageUrl(info.slug);
+      document.getElementById('liveGiftPreviewTitle').innerText = info.title;
+    }
+
+    document.getElementById('icoClover').src = getGiftImageUrl('cloverpin-192620');
+    document.getElementById('icoBear').src = getGiftImageUrl('toybear-777');
+    document.getElementById('icoSakura').src = getGiftImageUrl('sakuraflower-62199');
+
+    let LOTS = [
+      { id: 1, slug: "cloverpin-192620", name: "Clover Pin #192620", market: "MRKT", price: 8.9, floor: 10.27 },
+      { id: 2, slug: "toybear-777", name: "Toy Bear #777", market: "Portals", price: 13.2, floor: 16.0 },
+      { id: 3, slug: "witchhat-52667", name: "Witch Hat #52667", market: "Tonnel", price: 3.4, floor: 4.2 },
+      { id: 4, slug: "sakuraflower-62199", name: "Sakura Flower #62199", market: "Getgems", price: 5.5, floor: 6.8 }
+    ];
+
+    let SNIPER_HISTORY = JSON.parse(localStorage.getItem('gr_sniper_hist') || 'null') || [
+      { id: 101, slug: "cloverpin-192620", name: "Clover Pin #192620", target: 9.8, roi: 10 }
+    ];
+
+    function saveHistory() {
+      localStorage.setItem('gr_sniper_hist', JSON.stringify(SNIPER_HISTORY));
+    }
+
+    const MARKETS_TABLE = [
+      { name: "MRKT", floor: 10.27, diff: "Флор модели", color: "#6ee7b7" },
+      { name: "Portals", floor: 10.68, diff: "+4.0%", color: "#f5f3ff" },
+      { name: "Tonnel", floor: 10.99, diff: "+7.0%", color: "#f5f3ff" },
+      { name: "Getgems", floor: 11.30, diff: "+10.0%", color: "#f5f3ff" }
+    ];
+
+    function fmtFiat(ton) {
+      const usd = (ton * TON_USD).toFixed(2);
+      const rub = Math.round(usd * USD_RUB).toLocaleString('ru-RU');
+      return `~$${usd} / ${rub} ₽`;
+    }
+    function updateAllRatesUI() {
+      const rubOne = Math.round(TON_USD * USD_RUB);
+      const rateStr = `1 TON = $${TON_USD.toFixed(2)} (${rubOne} ₽)`;
+      document.getElementById('liveRateHeader').innerText = rateStr;
+      document.getElementById('analyticsRateBadge').innerText = rateStr;
+
+      document.getElementById('topCloverPrice').innerText = `10.27 TON (~$${(10.27 * TON_USD).toFixed(2)})`;
+      document.getElementById('topBearPrice').innerText = `16.0 TON (~$${(16 * TON_USD).toFixed(1)})`;
+      document.getElementById('topSakuraPrice').innerText = `6.8 TON (~$${(6.8 * TON_USD).toFixed(1)})`;
+
+      const tbl = document.getElementById('marketsTable');
+      let rows = `<tr><th>Площадка</th><th>Флор</th><th>В $ / ₽</th><th>Разница</th></tr>`;
+      MARKETS_TABLE.forEach(m => {
+        rows += `<tr><td><b>${m.name}</b></td><td>${m.floor.toFixed(2)} TON</td><td>${fmtFiat(m.floor)}</td><td style="color:${m.color};">${m.diff}</td></tr>`;
+      });
+      tbl.innerHTML = rows;
+
+      renderLots();
+      renderSniperHistory();
+      recalcROI();
+    }
+
+    async function fetchLiveRatesWeb() {
+      const bHost = 'https://binance.com';
+      const rHost = 'https://er-api.com';
+      try {
+        const res = await fetch('https://' + bHost + '/api/v3/ticker/price?symbol=TONUSDT');
+        const data = await res.json();
+        if (data.price) TON_USD = parseFloat(data.price);
+      } catch (e) {}
+      try {
+        const resRub = await fetch('https://' + rHost + '/v6/latest/USD');
+        const dataRub = await resRub.json();
+        if (dataRub.rates && dataRub.rates.RUB) USD_RUB = parseFloat(dataRub.rates.RUB);
+      } catch (e) {}
+      updateAllRatesUI();
+    }
+
+    function renderSniperHistory() {
+      const box = document.getElementById('sniperHistoryList');
+      if (!SNIPER_HISTORY.length) {
+        box.innerHTML = `<div class="box" style="text-align:center; color:var(--muted); font-size:12px;">История поиска пуста</div>`;
+        return;
+      }
+      box.innerHTML = '';
+      SNIPER_HISTORY.forEach(item => {
+        box.innerHTML += `
+          <div class="lot-card">
+            <div class="lot-top">
+              <div class="lot-info">
+                <div class="gift-img-wrap"><img src="${getGiftImageUrl(item.slug)}" alt="${item.name}" /></div>
+                <div>
+                  <div class="gift-name">${item.name}</div>
+                  <div class="gift-meta">Цель снайпера: <b>до ${item.target} TON</b> (ROI +${item.roi}%)</div>
+                </div>
+              </div>
+              <button class="del-item-btn" onclick="deleteHistoryItem(${item.id})">✕ Удалить</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    function deleteHistoryItem(id) {
+      SNIPER_HISTORY = SNIPER_HISTORY.filter(i => i.id !== id);
+      saveHistory();
+      renderSniperHistory();
+    }
+
+    function clearSniperHistory() {
+      SNIPER_HISTORY = [];
+      saveHistory();
+      renderSniperHistory();
+    }
+    let currentMarketFilter = 'ALL';
+
+    function renderLots(filter = currentMarketFilter) {
+      currentMarketFilter = filter;
+      const container = document.getElementById('lotsList');
+      const filtered = LOTS.filter(l => filter === 'ALL' || l.market === filter);
+      if (!filtered.length) {
+        container.innerHTML = `<div class="box" style="text-align:center; color:var(--muted); font-size:12px;">Лента очищена. Новые лоты появятся автоматически.</div>`;
+        return;
+      }
+      container.innerHTML = '';
+      filtered.forEach(lot => {
+        const diff = Math.round(((lot.floor - lot.price) / lot.floor) * 100);
+        const nftLink = 'https://' + 't.me/nft/' + lot.slug;
+        container.innerHTML += `
+          <div class="lot-card">
+            <div class="lot-top">
+              <div class="lot-info">
+                <div class="gift-img-wrap"><img src="${getGiftImageUrl(lot.slug)}" alt="${lot.name}" /></div>
+                <div>
+                  <div class="gift-name">${lot.name}</div>
+                  <div class="gift-meta">Площадка: <b>${lot.market}</b> • 1 сек назад</div>
+                </div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
+                <span class="profit-tag">-${diff}% от флора</span>
+                <button class="del-item-btn" onclick="deleteLotItem(${lot.id})">✕ Скрыть</button>
+              </div>
+            </div>
+            <div class="lot-prices">
+              <div><div class="price-label">Цена лота</div><div class="price-val" style="color:#6ee7b7;">${lot.price} TON</div><div class="price-fiat">${fmtFiat(lot.price)}</div></div>
+              <div><div class="price-label">Флор рынка</div><div class="price-val">${lot.floor} TON</div><div class="price-fiat">${fmtFiat(lot.floor)}</div></div>
+            </div>
+            <button class="btn" onclick="openLot('${nftLink}')">Купить сейчас (${lot.market})</button>
+          </div>`;
+      });
+    }
+
+    function deleteLotItem(id) {
+      LOTS = LOTS.filter(l => l.id !== id);
+      renderLots();
+    }
+
+    function clearLotsHistory() {
+      LOTS = [];
+      renderLots();
+    }
+
+    function filterMarket(market, el) {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      renderLots(market);
+    }
+
+    function openLot(url) {
+      if (tg) tg.openLink(url); else window.open(url, '_blank');
+    }
+
+    function setROI(roi, el) {
+      currentROI = roi;
+      document.querySelectorAll('.roi-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      recalcROI();
+    }
+
+    function recalcROI() {
+      const sell = parseFloat(document.getElementById('sellInput').value) || 0;
+      const fees = +(sell * 0.03).toFixed(2);
+      const maxBuy = +((sell - fees) / (1 + currentROI / 100)).toFixed(2);
+      const profit = +(sell - maxBuy - fees).toFixed(2);
+      document.getElementById('roiResult').innerHTML = `
+        <div style="font-size:12px; color:#e9d5ff;">Макс. цена покупки под ROI <b>+${currentROI}%</b>:</div>
+        <div style="font-size:20px; font-weight:800; color:#6ee7b7; margin:4px 0;">${maxBuy} TON</div>
+        <div style="font-size:11px; color:#c4b5fd;">${fmtFiat(maxBuy)} • Чистый профит: <b>+${profit} TON</b></div>`;
+    }
+
+    function buyStars(plan, stars, days) {
+      const payload = JSON.stringify({ action: 'buy_stars', plan, stars, days, uid: userId });
+      if (tg) tg.sendData(payload);
+      else alert('Счёт на ' + stars + ' Stars отправлен в бота!');
+    }
+
+    function sendAlertToBot() {
+      const gift = document.getElementById('giftInput').value.trim();
+      const sell = parseFloat(document.getElementById('sellInput').value) || 0;
+      const maxBuy = +((sell * 0.97) / (1 + currentROI / 100)).toFixed(2);
+      const info = extractSlugAndTitle(gift);
+      SNIPER_HISTORY.unshift({ id: Date.now(), slug: info.slug, name: info.title, target: maxBuy, roi: currentROI });
+      saveHistory();
+      renderSniperHistory();
+
+      if (tg) tg.sendData(JSON.stringify({ action: 'set_alert', gift, maxBuy }));
+      else alert(`Снайпер-уведомление добавлено: ${info.title} до ${maxBuy} TON`);
+    }
+
+    function switchTab(tab, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      el.classList.add('active');
+    }
+
+    function goVip() {
+      switchTab('vip', document.getElementById('nav-vip'));
+    }
+
+    updateInputPreview();
+    updateAllRatesUI();
+    fetchLiveRatesWeb();
+  </script>
+</body>
+</html>
